@@ -1,12 +1,13 @@
 {
   "name": "reyco1",
+  "description": "Claude Code plugins by Rey Columna.",
   "owner": { "name": "reyco1", "url": "https://github.com/reyco1" },
   "plugins": [
     {
       "name": "aso",
       "source": "./",
       "description": "App Store Optimization agent with App Store Connect integration and pluggable keyword data.",
-      "version": "0.1.0"
+      "version": "0.1.1"
     }
   ]
 }

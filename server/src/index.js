@@ -8,8 +8,8 @@ import * as providers from "./providers/index.js";
 import * as store from "./store.js";
 import { validateMetadata } from "../../skills/aso/scripts/validate.mjs";
 
-const server = new McpServer({ name: "aso", version: "0.1.0" });
-const readOnly = () => process.env.ASO_READ_ONLY === "true";
+const server = new McpServer({ name: "aso", version: "0.1.1" });
+const readOnly = () => /^(true|1|yes|on)$/i.test((process.env.ASO_READ_ONLY || "").trim());
 
 const ok = (data) => ({ content: [{ type: "text", text: JSON.stringify(data, null, 2) }] });
 const fail = (e) => ({ isError: true, content: [{ type: "text", text: String(e?.message || e) }] });

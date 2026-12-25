@@ -1,120 +1,171 @@
-# claude-aso-plugin
+<p align="center"><img src="media/banner.svg" width="100%" alt="160 characters to get your app found. A made-up app listing uses 61 of 160 characters, with repeated and wasted words in red. The letters flip, and the new listing uses 159 of 160 with 21 different words instead of 8."></p>
 
-An App Store Optimization agent for Claude. It audits your listing, researches keywords, drafts and validates your name, subtitle, and keyword field, applies approved changes through the App Store Connect API, replies to reviews, and tracks ranks over time so you can see what actually worked.
+<h3 align="center">Apple gives your app 160 searchable characters.<br>How many are you wasting?</h3>
 
-Bring your own keyword data: AppTweak, Appfigures, Astro, Apple Search Ads exports, any CSV, or the free iTunes fallback.
+<p align="center">This plugin turns Claude into your App Store agent. It finds the words people search for, fits them into your listing, and changes nothing until you say yes.</p>
 
-> **What it can and can't do.** It executes the controllable parts of ASO well and consistently. Rank also depends on downloads, ratings volume, retention, and time. No tool can promise a position.
+<p align="center"><b>30</b> for the name &nbsp;+&nbsp; <b>30</b> for the subtitle &nbsp;+&nbsp; <b>100</b> for the hidden keywords</p>
 
-## What's inside
+## Try it now
+
+In [Claude Code](https://claude.com/claude-code):
 
 ```
-.claude-plugin/     plugin + marketplace manifests
-commands/           /aso:audit, /aso:keywords, /aso:draft, /aso:apply, /aso:reviews, /aso:report
-skills/aso/         the playbook, rules, references, and a standalone validator
-server/             MCP server (App Store Connect + data providers), prebuilt in server/dist
-```
-
-## Install (Claude Code)
-
-```bash
 /plugin marketplace add reyco1/claude-aso-plugin
 /plugin install aso@reyco1
 ```
 
-Requires Node 18+. The MCP server is prebuilt, so no `npm install` is needed to use it.
+Then tell Claude about your app:
 
-## Configure
+```
+/aso:draft a plant watering app called Thirstle
+```
 
-1. In App Store Connect: **Users and Access > Integrations > App Store Connect API**. Create a key with the **App Manager** role. Download the `.p8` (you only get one chance) and note the Key ID and Issuer ID.
-2. Copy `.env.example` to `.env` in the project you run Claude from (or export the variables in your shell):
+You get two or three listings, already checked against Apple's limits. **No Apple account needed for this part.** You need Node 18 or newer.
+
+## What the red letters mean
+
+The picture at the top is a made-up app, scored by the real checker. Here is what it said about the first version:
+
+```
+✗ Keyword field has spaces around commas. Use 'a,b,c'.
+✗ Duplicate words in keyword field: plant.
+✗ Keyword field repeats words already in name/subtitle: plant, app.
+✗ Primary keyword "plant care" is not in the app name.
+```
+
+| | Before | After |
+|---|---|---|
+| **Name** | Thirstle | Plant Care Reminder - Thirstle |
+| **Subtitle** | The best plant app | Watering Schedule & Identifier |
+| **Characters used** | 61 of 160 | **159 of 160** |
+| **Different words** | 8 | **21** |
+
+## Ask for what you need
+
+| Type this | And it will |
+|---|---|
+| `/aso:audit` | Read your live listing and name the three fixes that matter most |
+| `/aso:keywords` | Find and score words people type, and say where each one goes |
+| `/aso:draft` | Write new names, subtitles and keywords that fit the limits |
+| `/aso:apply` | Show you the exact change, wait for your yes, then update App Store Connect |
+| `/aso:reviews` | Draft replies to reviews and count what people keep asking for |
+| `/aso:report` | Line up your search positions with the changes you made |
+
+You can also just ask: *"why isn't my app showing up in search?"*
+
+## It asks first
+
+<p align="center"><img src="media/asks-first.svg" width="100%" alt="The agent shows the old and new name, subtitle and keywords, says nothing has changed yet, and waits for a yes."></p>
+
+- **You see the exact change before it happens.** The agent is told to get your yes for each one, and the server turns down any change that isn't marked as confirmed.
+- **It can't submit your app for review.** There is no button for that in here. You press it.
+- **There is a full lock.** Set `ASO_READ_ONLY=true` and the server refuses every change to your listing.
+- **Everything is written down.** Each change goes into a log on your computer, so later you can see what worked.
+- **Your keys stay with you.** They live in your own settings file, never in this repo or the chat.
+
+## Connect your app
+
+You only need this to read or update a real listing.
+
+1. In App Store Connect, open **Users and Access > Integrations > App Store Connect API** and create a key with the **App Manager** role. Download the `.p8` file. Apple only lets you download it once.
+2. Put these in a `.env` file in the folder where you run Claude:
 
 ```bash
 ASC_KEY_ID=XXXXXXXXXX
 ASC_ISSUER_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 ASC_PRIVATE_KEY_PATH=/Users/you/keys/AuthKey_XXXXXXXXXX.p8
+ASO_READ_ONLY=true
 ```
 
-3. Optional: add a keyword data provider (below).
-4. Run `/aso:audit` and pick your app.
+3. Run `/aso:audit` and pick your app. When you want it to make changes, remove the `ASO_READ_ONLY` line and restart Claude Code.
 
-Start with `ASO_READ_ONLY=true` if you want to try it with zero risk.
+## Bring better keyword data
 
-## Keyword data providers
+Apple doesn't share how often a word is searched. The plugin gives you rough search positions for free, and gets sharper if you add a tool you already use.
 
-Apple's API has no popularity or difficulty data. Plug in any of these; results are merged.
-
-| Provider | Setup |
+| Source | Setup |
 |---|---|
+| iTunes Search | Nothing to do. Free, and the positions are approximate |
+| Astro, Apple Search Ads, Sensor Tower, any spreadsheet | Export a CSV into `.aso/data/` |
 | AppTweak | `APPTWEAK_API_KEY=...` |
-| Appfigures | Add Appfigures' official MCP server alongside this plugin (snippet below) |
-| Astro, Apple Search Ads, Sensor Tower, spreadsheets | Export CSV into `.aso/data/` |
-| iTunes Search (free, approximate ranks only) | Nothing, always on |
+| Appfigures | Add its own MCP server next to this one |
 
-Appfigures:
+<details>
+<summary>Appfigures snippet, CSV columns and choosing sources</summary>
 
 ```json
 { "mcpServers": { "appfigures": { "command": "npx", "args": ["-y", "@appfigures/cli", "mcp"], "env": { "APPFIGURES_API_KEY": "${APPFIGURES_API_KEY}" } } } }
 ```
 
-CSV headers are matched loosely: `keyword`, `country`, `popularity`/`volume`, `difficulty`, `rank`/`position`, `date`. See `skills/aso/references/data-providers.md`.
+CSV headers are matched loosely: `keyword`, `country`, `popularity` or `volume`, `difficulty`, `rank` or `position`, `date`.
 
-Limit which providers run with `ASO_PROVIDERS=apptweak,csv,itunes`.
+Limit which sources run with `ASO_PROVIDERS=apptweak,csv,itunes`. More in [data-providers.md](skills/aso/references/data-providers.md).
 
-## Safety
+</details>
 
-- Every write tool requires `confirm: true`, and the skill only sets it after you approve the exact before/after diff in chat.
-- `ASO_READ_ONLY=true` disables all writes at the server.
-- It never submits a version for review. You do.
-- Every write is logged with its inputs to `.aso/changelog.jsonl`.
-- Credentials stay in your environment. Nothing secret goes in this repo (`.env` and `*.p8` are gitignored).
+## What it can't do
 
-## Tools
+- **It can't promise a position.** Downloads, ratings, how long people keep your app and plain time all count too.
+- **It isn't fast.** Give each change two to four weeks before you judge it.
+- **It only does the App Store.** Google Play is on the list below.
 
-| Tool | |
-|---|---|
-| `aso_status` | What's configured |
-| `aso_validate_metadata` | Lengths, duplicates, plural/singular, wasted chars, competitor terms, primary keyword placement |
-| `aso_keyword_metrics` / `aso_keyword_ranks` | Data from configured providers; ranks are snapshotted |
-| `aso_history` / `aso_log_note` | Change log and rank history for attribution |
-| `asc_list_apps` / `asc_get_listing` | Read listing and editable state |
-| `asc_update_name_subtitle` / `asc_update_version_text` | Write metadata (gated) |
-| `asc_add_locale` / `asc_create_version` | New locale / new version (gated) |
-| `asc_list_reviews` / `asc_respond_review` | Reviews (reply gated) |
-| `asc_list_screenshots` / `asc_upload_screenshot` | Screenshots (upload gated) |
-| `asc_get` | Read-only GET to any ASC endpoint |
+## For developers
 
-## Validator without the server
+<details>
+<summary>Check a listing without Claude</summary>
 
 ```bash
-node skills/aso/scripts/validate-cli.mjs '{"name":"Habit Tracker - HabitKit","subtitle":"Streaks & Accountability","keywords":"routine,goals,planner","primaryKeyword":"habit tracker"}'
+git clone https://github.com/reyco1/claude-aso-plugin && cd claude-aso-plugin
+node skills/aso/scripts/validate-cli.mjs '{"name":"Thirstle","subtitle":"The best plant app","keywords":"plant, plants, plant care, free app","primaryKeyword":"plant care"}'
 ```
 
-## Develop
+It exits with an error code when the listing has errors, so you can use it in a build.
+
+</details>
+
+<details>
+<summary>All 17 tools</summary>
+
+| Tool | What it does |
+|---|---|
+| `aso_status` | Shows what's configured |
+| `aso_validate_metadata` | Lengths, duplicates, plurals, wasted characters, competitor names, main keyword placement |
+| `aso_keyword_metrics`, `aso_keyword_ranks` | Data from your sources. Positions are saved each time |
+| `aso_history`, `aso_log_note` | The change log and position history |
+| `asc_list_apps`, `asc_get_listing` | Reads your apps, listing and what can be edited right now |
+| `asc_list_reviews`, `asc_list_screenshots` | Reads reviews and screenshots |
+| `asc_get` | Reads any other App Store Connect page. It can't write |
+| `asc_update_name_subtitle`, `asc_update_version_text` | Changes the listing. Needs your yes |
+| `asc_add_locale`, `asc_create_version` | Adds a language or a new version. Needs your yes |
+| `asc_respond_review`, `asc_upload_screenshot` | Posts a reply or uploads a screenshot. Needs your yes |
+
+</details>
+
+<details>
+<summary>What's in the folder, and how to build it</summary>
+
+```
+commands/       the six /aso commands
+skills/aso/     the playbook, Apple's rules and the checker
+server/         the App Store Connect and keyword server, already built in server/dist
+```
 
 ```bash
 cd server
 npm install
-npm run build   # bundles to server/dist/server.mjs, commit the result
+npm run build   # commit what it writes to server/dist
+npm test
 ```
 
-## Roadmap
+</details>
 
-- Create Product Page Optimization experiments via API
-- App Store Connect Analytics Reports ingestion (impressions and page views by source)
-- Screenshot generation from simulator captures with caption templates
-- Custom product pages and in-app events
-- Google Play Developer API
-- More providers (Sensor Tower, MobileAction)
+**Next up:** screenshot tests from the API, App Store analytics, captioned screenshots from the simulator, custom product pages, Google Play, more keyword sources.
 
-PRs welcome. See `CONTRIBUTING.md`.
+Pull requests are welcome. Adding a keyword source is a good first one, and [CONTRIBUTING.md](CONTRIBUTING.md) shows how. If the checker gets your app's name wrong, open an issue with the name.
 
 ## Credits
 
-The core playbook draws on Sebastian Röhl's ASO walkthrough on Starter Story Build ("My App Makes $50K/Month: This Is My ASO Playbook", May 2026). Watch it: https://www.youtube.com/watch?v=I2GG0lyb_RI
-
-Not affiliated with Apple, AppTweak, Appfigures, or Starter Story.
-
-## License
+The playbook draws on Sebastian Röhl's walkthrough on Starter Story Build, [My App Makes $50K/Month: This Is My ASO Playbook](https://www.youtube.com/watch?v=I2GG0lyb_RI). Not affiliated with Apple, AppTweak, Appfigures or Starter Story. Licenses for bundled code are in [THIRD_PARTY_LICENSES.txt](server/dist/THIRD_PARTY_LICENSES.txt).
 
 MIT

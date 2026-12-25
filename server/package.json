@@ -1,11 +1,12 @@
 {
   "name": "claude-aso-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "MCP server for the claude-aso-plugin: App Store Connect + pluggable keyword data",
   "scripts": {
-    "build": "esbuild src/index.js --bundle --platform=node --format=esm --target=node18 --outfile=dist/server.mjs --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\"",
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/validate.test.mjs test/server.test.mjs",
     "start": "node dist/server.mjs"
   },
   "dependencies": {

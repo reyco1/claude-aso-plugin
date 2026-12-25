@@ -4,11 +4,15 @@
 export const LIMITS = { name: 30, subtitle: 30, keywords: 100, promotionalText: 170 };
 
 const LOW_VALUE = new Set(["app", "apps", "free", "the", "and", "for", "a", "an", "of", "with", "your", "my", "best"]);
-const RISKY_IN_NAME = ["free", "#1", "best", "top", "sale", "discount", "new"];
+const RISKY_IN_NAME = ["free", "best", "top", "sale", "discount", "new"];
 
 const len = (s = "") => [...s].length;
 const words = (s = "") =>
   s.toLowerCase().split(/[^\p{L}\p{N}']+/u).filter(Boolean);
+
+// Whole words only, so "top" is not found in "Stopwatch" and "calm" is not found in "calming".
+const phrase = (s) => ` ${words(s).join(" ")} `;
+const hasPhrase = (text, term) => words(term).length > 0 && phrase(text).includes(phrase(term));
 
 function pluralForms(w) {
   const out = new Set([w + "s", w + "es"]);
@@ -67,11 +71,12 @@ export function validateMetadata({
   if (low.length) warnings.push(`Low-value words in keyword field: ${low.join(", ")}.`);
 
   const comp = competitorTerms.map((c) => c.toLowerCase()).filter(Boolean);
-  const hits = comp.filter((c) => `${name} ${subtitle} ${keywords}`.toLowerCase().includes(c));
+  const hits = comp.filter((c) => [name, subtitle, keywords].some((field) => hasPhrase(field, c)));
   if (hits.length)
     errors.push(`Competitor/brand terms found: ${hits.join(", ")}. Risk of rejection under guideline 2.3.7.`);
 
-  const risky = RISKY_IN_NAME.filter((r) => nameWords.includes(r.replace("#", "")) || name.toLowerCase().includes(r));
+  const risky = RISKY_IN_NAME.filter((r) => nameWords.includes(r));
+  if (/#\s?1(?!\d)/.test(name)) risky.push("#1");
   if (risky.length) warnings.push(`Name contains promotional terms (${risky.join(", ")}). Apple may reject (2.3.7).`);
 
   if (primaryKeyword) {

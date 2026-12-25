@@ -7204,7 +7204,8 @@ if (fs.existsSync(f)) {
   for (const line of fs.readFileSync(f, "utf8").split(/\r?\n/)) {
     const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
     if (!m || line.trim().startsWith("#")) continue;
-    const v = m[2].replace(/^["']|["']$/g, "");
+    const quoted = m[2].match(/^(["'])(.*?)\1\s*(?:#.*)?$/);
+    const v = quoted ? quoted[2] : m[2].replace(/(^|\s)#.*$/, "").trim();
     if (process.env[m[1]] === void 0 && v !== "") process.env[m[1]] = v;
   }
 }
@@ -21857,9 +21858,11 @@ function read(name4, filter = () => true, limit = 200) {
 // ../skills/aso/scripts/validate.mjs
 var LIMITS = { name: 30, subtitle: 30, keywords: 100, promotionalText: 170 };
 var LOW_VALUE = /* @__PURE__ */ new Set(["app", "apps", "free", "the", "and", "for", "a", "an", "of", "with", "your", "my", "best"]);
-var RISKY_IN_NAME = ["free", "#1", "best", "top", "sale", "discount", "new"];
+var RISKY_IN_NAME = ["free", "best", "top", "sale", "discount", "new"];
 var len = (s = "") => [...s].length;
 var words = (s = "") => s.toLowerCase().split(/[^\p{L}\p{N}']+/u).filter(Boolean);
+var phrase = (s) => ` ${words(s).join(" ")} `;
+var hasPhrase = (text, term) => words(term).length > 0 && phrase(text).includes(phrase(term));
 function pluralForms(w) {
   const out = /* @__PURE__ */ new Set([w + "s", w + "es"]);
   if (w.endsWith("y")) out.add(w.slice(0, -1) + "ies");
@@ -21905,10 +21908,11 @@ function validateMetadata({
   const low = [...seen].filter((w) => LOW_VALUE.has(w));
   if (low.length) warnings.push(`Low-value words in keyword field: ${low.join(", ")}.`);
   const comp = competitorTerms.map((c) => c.toLowerCase()).filter(Boolean);
-  const hits = comp.filter((c) => `${name4} ${subtitle} ${keywords}`.toLowerCase().includes(c));
+  const hits = comp.filter((c) => [name4, subtitle, keywords].some((field) => hasPhrase(field, c)));
   if (hits.length)
     errors.push(`Competitor/brand terms found: ${hits.join(", ")}. Risk of rejection under guideline 2.3.7.`);
-  const risky = RISKY_IN_NAME.filter((r) => nameWords.includes(r.replace("#", "")) || name4.toLowerCase().includes(r));
+  const risky = RISKY_IN_NAME.filter((r) => nameWords.includes(r));
+  if (/#\s?1(?!\d)/.test(name4)) risky.push("#1");
   if (risky.length) warnings.push(`Name contains promotional terms (${risky.join(", ")}). Apple may reject (2.3.7).`);
   if (primaryKeyword) {
     const pk = primaryKeyword.toLowerCase().trim();
@@ -21933,8 +21937,8 @@ function validateMetadata({
 }
 
 // src/index.js
-var server = new McpServer({ name: "aso", version: "0.1.0" });
-var readOnly = () => process.env.ASO_READ_ONLY === "true";
+var server = new McpServer({ name: "aso", version: "0.1.1" });
+var readOnly = () => /^(true|1|yes|on)$/i.test((process.env.ASO_READ_ONLY || "").trim());
 var ok = (data) => ({ content: [{ type: "text", text: JSON.stringify(data, null, 2) }] });
 var fail = (e) => ({ isError: true, content: [{ type: "text", text: String(e?.message || e) }] });
 var wrap = (fn) => async (args) => {
